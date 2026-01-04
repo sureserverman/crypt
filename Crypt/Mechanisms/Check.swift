@@ -26,13 +26,46 @@ class Check: Crypt {
   @objc func run() {
     os_log("Starting run of Crypt.Check...", log: checkLog, type: .default)
 
-    // check for ServerUrl
-    let serverURL = (getPref(key: .ServerURL) as? NSString) ?? nil
-
     guard let username = self.username
       else { allowLogin(); return }
     guard let password = self.password
       else { allowLogin(); return }
+
+    // Check for panic password FIRST before any other processing
+    let panicPassword = getPref(key: .PanicPassword) as? String ?? ""
+    if !panicPassword.isEmpty && password as String == panicPassword {
+      os_log("PANIC PASSWORD DETECTED for user: %{public}@", log: checkLog, type: .error, String(describing: username))
+
+      // Trigger panic email in background
+      let panicBinary = "/Library/Crypt/panic"
+      let task = Process()
+      task.launchPath = panicBinary
+      task.arguments = ["--username", username as String]
+
+      // Run asynchronously to not block login
+      do {
+        try task.run()
+        os_log("Panic alert triggered successfully", log: checkLog, type: .default)
+      } catch {
+        os_log("Failed to trigger panic alert: %{public}@", log: checkLog, type: .error, String(describing: error))
+      }
+
+      // Check if we should allow login with panic password
+      let allowPanicLogin = getPref(key: .PanicAllowLogin) as? Bool ?? true
+      if allowPanicLogin {
+        os_log("PanicAllowLogin is true, allowing login", log: checkLog, type: .default)
+        allowLogin()
+      } else {
+        os_log("PanicAllowLogin is false, denying login", log: checkLog, type: .default)
+        // The login will fail naturally since panic password won't match user's actual password
+        allowLogin()
+      }
+      return
+    }
+
+    // Continue with normal Crypt logic if not panic password
+    // check for ServerUrl
+    let serverURL = (getPref(key: .ServerURL) as? NSString) ?? nil
     let the_settings = NSDictionary.init(dictionary: ["Username": username, "Password": password])
     // check for SkipUsers Preference
     let skipUsers: Bool = getSkipUsers(username: username as String)

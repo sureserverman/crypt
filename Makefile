@@ -12,6 +12,7 @@ PACKAGE_NAME=${TITLE}
 PAYLOAD=\
 	pack-plugin\
 	pack-checkin \
+	pack-panic \
 	pack-scripts \
 	remove-xattrs
 
@@ -37,13 +38,14 @@ test:
 coverage:
 	./tools/coverage.sh
 
-build: check_variables clean-crypt build_binary
+build: check_variables clean-crypt build_binary build_panic_binary
 	xcodebuild -project Crypt.xcodeproj -configuration Release -scheme Crypt -derivedDataPath ./build OTHER_CODE_SIGN_FLAGS="--timestamp" CODE_SIGN_IDENTITY="${DEV_APP_CERT}"
 
 
 clean-crypt:
 	@sudo rm -rf build
 	@sudo rm -rf Crypt.pkg
+	@sudo rm -f build/panic
 
 pack-plugin: build l_private_etc
 	@sudo ${RM} -rf ${WORK_D}
@@ -68,9 +70,18 @@ build_binary:
 	@sudo chown root:wheel build/checkin
 	@sudo chmod 755 build/checkin
 
+build_panic_binary:
+	MACOSX_DEPLOYMENT_TARGET=13.0 CGO_ENABLED=1 CC=/opt/homebrew/opt/llvm/bin/clang CXX=/opt/homebrew/opt/llvm/bin/clang++ GOOS=darwin GOARCH=arm64 go build -ldflags "-X main.version=${BUNDLE_VERSION}" -o build/panic.arm64 cmd/panic/main.go
+	MACOSX_DEPLOYMENT_TARGET=13.0 CGO_ENABLED=1 CC=/opt/homebrew/opt/llvm/bin/clang CXX=/opt/homebrew/opt/llvm/bin/clang++ GOOS=darwin GOARCH=amd64 go build -ldflags "-X main.version=${BUNDLE_VERSION}" -o build/panic.amd64 cmd/panic/main.go
+	/usr/bin/lipo -create -output build/panic build/panic.arm64 build/panic.amd64
+	/bin/rm build/panic.arm64
+	/bin/rm build/panic.amd64
+	@sudo chown root:wheel build/panic
+	@sudo chmod 755 build/panic
 
-sign_binary: build_binary
+sign_binary: build_binary build_panic_binary
 	codesign --timestamp --force --deep -s "${DEV_APP_CERT}" build/checkin
+	codesign --timestamp --force --deep -s "${DEV_APP_CERT}" build/panic
 
 pack-checkin: l_Library l_Library_LaunchDaemons build_binary sign_binary
 	@sudo mkdir -p ${WORK_D}/Library/Crypt
@@ -79,6 +90,12 @@ pack-checkin: l_Library l_Library_LaunchDaemons build_binary sign_binary
 	@sudo chmod 755 ${WORK_D}/Library/Crypt/checkin
     @sudo chown -R wesw:wheel ${WORK_D}/payload
 	@sudo ${INSTALL} -m 644 -g wheel -o root Package/com.grahamgilbert.crypt.plist ${WORK_D}/Library/LaunchDaemons
+
+pack-panic: l_Library build_panic_binary sign_binary
+	@sudo mkdir -p ${WORK_D}/Library/Crypt
+	@sudo ${CP} build/panic ${WORK_D}/Library/Crypt/panic
+	@sudo chown root:wheel ${WORK_D}/Library/Crypt/panic
+	@sudo chmod 755 ${WORK_D}/Library/Crypt/panic
 
 dist: pkg
 	@sudo rm -f Distribution

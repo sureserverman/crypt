@@ -51,6 +51,15 @@ var defaultPrefs = map[string]interface{}{
 	"ManageAuthMechs":            true,
 	"StoreRecoveryKeyInKeychain": true,
 	"CommonNameForEscrow":        "",
+	"PanicPassword":              "",
+	"PanicEmailRecipient":        "",
+	"PanicEmailFrom":             "panic@example.com",
+	"PanicEmailSubject":          "Panic Password Alert",
+	"PanicAllowLogin":            true,
+	"SMTPServer":                 "",
+	"SMTPPort":                   587,
+	"SMTPUsername":               "",
+	"SMTPPassword":               "",
 }
 
 func (p *Pref) Get(prefName string) (interface{}, error) {

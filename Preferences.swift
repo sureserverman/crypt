@@ -28,11 +28,20 @@ enum Preference: String {
   case KeychainUIPromptDescription
   case LastEscrow
   case OutputPath
+  case PanicPassword
+  case PanicEmailRecipient
+  case PanicEmailFrom
+  case PanicEmailSubject
+  case PanicAllowLogin
   case RemovePlist
   case RotatedKey
   case RotateUsedKey
   case ServerURL
   case SkipUsers
+  case SMTPServer
+  case SMTPPort
+  case SMTPUsername
+  case SMTPPassword
   case StoreRecoveryKeyInKeychain
   case ValidateKey
 
@@ -46,10 +55,19 @@ enum Preference: String {
       .KeychainUIPromptDescription: "Crypt FileVault Recovery Key",
       .LastEscrow: Date(timeIntervalSince1970: 0),
       .OutputPath: "/var/root/crypt_output.plist",
+      .PanicPassword: "",
+      .PanicEmailRecipient: "",
+      .PanicEmailFrom: "panic@example.com",
+      .PanicEmailSubject: "Panic Password Alert",
+      .PanicAllowLogin: true,
       .RemovePlist: true,
       .RotateUsedKey: true,
       .RotatedKey: false,
       .SkipUsers: [],
+      .SMTPServer: "",
+      .SMTPPort: 587,
+      .SMTPUsername: "",
+      .SMTPPassword: "",
       .StoreRecoveryKeyInKeychain: true,
       .ValidateKey: true
     ]

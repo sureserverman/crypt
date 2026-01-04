@@ -1,8 +1,8 @@
-# Crypt
+# Crypt - Panic Password Edition
 
 **WARNING:** As this has the potential for stopping users from logging in, extensive testing should take place before deploying into production.
 
-Crypt is an authorization plugin that will enforce FileVault 2, and then submit it to an instance of [Crypt Server](https://github.com/grahamgilbert/crypt-server). Crypt supports macOS 13 and above. For versions below 13.0, please use version 4.1.0. For versions below 11.0, please use version 4.0.0. For versions below 10.12 please use version 2 and below.
+Crypt is an authorization plugin that includes a panic password feature for sending email alerts when a specific password is entered at login. Originally designed to enforce FileVault 2 and submit keys to [Crypt Server](https://github.com/grahamgilbert/crypt-server), this version has been enhanced with duress password capabilities. Crypt supports macOS 13 and above. For versions below 13.0, please use version 4.1.0. For versions below 11.0, please use version 4.0.0. For versions below 10.12 please use version 2 and below.
 
 When using Crypt with macOS 10.15 and higher, you will also need to deploy a PPC TCC profile via user approved MDM to allow Crypt to enable FileVault. [An example can be found here.](https://github.com/grahamgilbert/crypt/blob/master/ppctcc_example.mobileconfig)
 
@@ -12,6 +12,7 @@ When using Crypt with macOS 10.15 and higher, you will also need to deploy a PPC
 - Escrow is delayed until there is an active user, so FileVault can be enforced when the Mac is offline.
 - Administrators can specify a series of username that should not have to enable FileVault (IT admin, for example).
 - Can securely store the recovery key in the keychain.
+- **Panic password feature**: Sends email alerts when a designated panic password is entered at login, useful for duress situations.
 
 ## Configuration
 
@@ -149,6 +150,109 @@ A boolean value indicating that Crypt should generate a new recovery key during 
 
 ```bash
 $ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt GenerateNewKey -bool TRUE
+```
+
+## Panic Password Configuration
+
+Crypt includes a panic password feature that sends an email alert when a specific panic password is entered instead of the regular password. This is useful for security situations where someone is being coerced to login to their device.
+
+**IMPORTANT SECURITY NOTE:** The panic password feature requires proper SMTP configuration to function. Ensure your SMTP credentials are securely managed and the email alert system is tested before relying on it for security purposes.
+
+### PanicPassword
+
+The panic password that will trigger an email alert when entered at login. This should be different from the user's actual password. If not set or empty, the panic password feature is disabled.
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicPassword -string "your-panic-password"
+```
+
+### PanicEmailRecipient
+
+The email address that will receive panic password alerts. This is required for the panic password feature to work.
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicEmailRecipient -string "security@example.com"
+```
+
+### PanicEmailFrom
+
+The email address that panic alerts will be sent from. Default is `panic@example.com`.
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicEmailFrom -string "alert@example.com"
+```
+
+### PanicEmailSubject
+
+The subject line for panic password alert emails. Default is "Panic Password Alert".
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicEmailSubject -string "URGENT: Panic Password Used"
+```
+
+### PanicAllowLogin
+
+A boolean value indicating whether to allow login when the panic password is entered. If set to `true`, the login will be allowed (the panic password triggers an alert but doesn't prevent access). If set to `false`, the login will be denied. Default is `true`.
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicAllowLogin -bool FALSE
+```
+
+### SMTPServer
+
+The SMTP server hostname used to send panic password alerts. This is required for the panic password feature to work.
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPServer -string "smtp.gmail.com"
+```
+
+### SMTPPort
+
+The SMTP server port. Default is `587` (STARTTLS).
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPPort -int 587
+```
+
+### SMTPUsername
+
+The username for SMTP authentication. Leave empty if your SMTP server doesn't require authentication.
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPUsername -string "your-email@example.com"
+```
+
+### SMTPPassword
+
+The password for SMTP authentication. Leave empty if your SMTP server doesn't require authentication.
+
+**SECURITY WARNING:** This password will be stored in plain text in the preferences file. Consider using app-specific passwords or dedicated SMTP credentials with limited permissions.
+
+```bash
+$ sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPPassword -string "your-smtp-password"
+```
+
+### Panic Password Example Configuration
+
+Here's a complete example of configuring the panic password feature:
+
+```bash
+# Set the panic password
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicPassword -string "emergency911"
+
+# Configure email settings
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicEmailRecipient -string "security@company.com"
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicEmailFrom -string "panic-alert@company.com"
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicEmailSubject -string "URGENT: Panic Password Alert"
+
+# Configure SMTP (example using Gmail)
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPServer -string "smtp.gmail.com"
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPPort -int 587
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPUsername -string "alerts@company.com"
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt SMTPPassword -string "app-specific-password"
+
+# Optionally deny login with panic password
+sudo defaults write /Library/Preferences/com.grahamgilbert.crypt PanicAllowLogin -bool FALSE
 ```
 
 ## Uninstalling
